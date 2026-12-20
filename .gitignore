@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.DS_Store
+
+# Playwright output
+frontend/test-results/
+frontend/playwright-report/

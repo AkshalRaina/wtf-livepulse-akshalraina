@@ -1,0 +1,46 @@
+# Starts the whole stack: docker compose up
+# Every variable has a local-dev default, so no .env file is needed.
+# Override any of them by copying .env.example to .env.
+
+services:
+  db:
+    image: postgres:15-alpine
+    command: postgres -c timezone=${APP_TIMEZONE:-Asia/Kolkata}
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-wtf_livepulse}
+      POSTGRES_USER: ${POSTGRES_USER:-wtf}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-wtf_secret}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/src/db/migrations:/docker-entrypoint-initdb.d # runs once, on first launch
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-wtf}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-wtf}:${POSTGRES_PASSWORD:-wtf_secret}@db:5432/${POSTGRES_DB:-wtf_livepulse}
+      PORT: 3001
+      NODE_ENV: development
+      TZ: ${APP_TIMEZONE:-Asia/Kolkata}
+    ports:
+      - "3001:3001"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: node src/app.js # seeds the database on startup if it is empty
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:

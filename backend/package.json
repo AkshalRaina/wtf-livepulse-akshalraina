@@ -8,11 +8,54 @@
   },
   "scripts": {
     "start": "node src/app.js",
-    "seed": "node src/db/seeds/seed.js"
+    "seed": "node src/db/seeds/seed.js",
+    "pretest": "npm install --no-audit --no-fund --loglevel=error",
+    "test": "jest --runInBand --coverage",
+    "test:unit": "jest --selectProjects unit"
   },
   "dependencies": {
     "express": "^4.22.3",
     "pg": "^8.13.1",
     "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "supertest": "^7.3.2"
+  },
+  "jest": {
+    "projects": [
+      {
+        "displayName": "unit",
+        "testMatch": [
+          "<rootDir>/tests/unit/**/*.test.js"
+        ],
+        "testEnvironment": "node",
+        "setupFiles": [
+          "<rootDir>/tests/setup/env.js"
+        ]
+      },
+      {
+        "displayName": "integration",
+        "testMatch": [
+          "<rootDir>/tests/integration/**/*.test.js"
+        ],
+        "globalSetup": "<rootDir>/tests/setup/create-test-db.js",
+        "testEnvironment": "node",
+        "setupFiles": [
+          "<rootDir>/tests/setup/env.js"
+        ]
+      }
+    ],
+    "testSequencer": "<rootDir>/tests/setup/sequencer.js",
+    "testTimeout": 30000,
+    "collectCoverageFrom": [
+      "src/**/*.js"
+    ],
+    "coverageReporters": [
+      "text",
+      "text-summary",
+      "html",
+      "json-summary"
+    ]
   }
 }

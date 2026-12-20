@@ -54,14 +54,18 @@ const VALIDATION_CHECKS = [
     (n) => n >= 130, 'at least 130'],
 ];
 
+// Runs every check, prints PASS/FAIL, and returns the results (used by the tests).
 async function logValidation() {
   console.log('[seed] Validation (data specification, section 8):');
+  const results = [];
   for (const [label, sql, passes, expected] of VALIDATION_CHECKS) {
     const { rows } = await pool.query(sql);
     const value = Number(Object.values(rows[0])[0]);
-    const status = passes(value) ? 'PASS' : 'FAIL';
-    console.log(`[seed]   ${status}  ${label}: ${Math.round(value)} (expected ${expected})`);
+    const pass = passes(value);
+    console.log(`[seed]   ${pass ? 'PASS' : 'FAIL'}  ${label}: ${Math.round(value)} (expected ${expected})`);
+    results.push({ label, value, pass });
   }
+  return results;
 }
 
 async function seedIfEmpty() {
@@ -82,7 +86,7 @@ async function seedIfEmpty() {
   await logValidation();
 }
 
-module.exports = { seedIfEmpty };
+module.exports = { seedIfEmpty, logValidation };
 
 // Allow running directly: node src/db/seeds/seed.js
 if (require.main === module) {

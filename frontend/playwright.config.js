@@ -1,11 +1,40 @@
 // Playwright E2E config. Tests run headless against the app started by
 // `docker compose up` (http://localhost:3000). Run: cd frontend && npx playwright test
+//
+// Zero setup: on a fresh clone there is no node_modules yet, so `npx` runs a
+// downloaded copy of Playwright. In that case this file installs the frontend's
+// dependencies, re-runs the same command with the local Playwright, and exits.
 import fs from 'node:fs';
-import { defineConfig, chromium } from '@playwright/test';
+import path from 'node:path';
+import { execSync, spawnSync } from 'node:child_process';
 
-// Use Playwright's own Chromium if it is installed; otherwise fall back to the
-// Google Chrome already on the machine, so no browser download is needed.
-const hasBundledChromium = fs.existsSync(chromium.executablePath());
+const here = fs.realpathSync(import.meta.dirname);
+const localBin = path.join(here, 'node_modules', '.bin', 'playwright');
+const runningLocalCopy = fs.realpathSync(process.argv[1]).startsWith(here);
+
+if (!runningLocalCopy) {
+  if (!fs.existsSync(localBin)) {
+    console.log('[e2e] First run: installing frontend dependencies (npm install)...');
+    execSync('npm install --no-audit --no-fund --loglevel=error', { cwd: here, stdio: 'inherit' });
+  }
+  const run = spawnSync(localBin, process.argv.slice(2), { cwd: here, stdio: 'inherit' });
+  process.exit(run.status ?? 1);
+}
+
+// Browser: Playwright's own Chromium if installed, else the Google Chrome already
+// on the machine. If neither exists, download Chromium once.
+const { defineConfig, chromium } = await import('@playwright/test');
+const CHROME_PATHS = [
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+];
+const hasChrome = CHROME_PATHS.some((p) => fs.existsSync(p));
+if (!fs.existsSync(chromium.executablePath()) && !hasChrome) {
+  console.log('[e2e] No browser found: downloading Chromium (one time)...');
+  execSync(`"${localBin}" install chromium`, { cwd: here, stdio: 'inherit' });
+}
+const useBundled = fs.existsSync(chromium.executablePath());
 
 export default defineConfig({
   testDir: './tests',
@@ -16,6 +45,6 @@ export default defineConfig({
     baseURL: process.env.BASE_URL || 'http://localhost:3000',
     headless: true,
     viewport: { width: 1280, height: 900 }, // the width the spec checks layouts at
-    ...(hasBundledChromium ? {} : { channel: 'chrome' }),
+    ...(useBundled ? {} : { channel: 'chrome' }),
   },
 });

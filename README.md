@@ -194,6 +194,26 @@ As resolved anomalies pile up, the planner switches to the index on its own.
 
 Honest list of where the build differs from the spec, or falls short of it.
 
+**Where the data specification contradicts itself.** In each case the seed follows the validation
+checklist (§8) and the revenue ranges (§5.3), since those are what reviewers run. The reasoning is also
+in the header of `backend/src/db/seeds/seed.sql`.
+- **Fewer open check-ins per gym than §4.4 asks.**
+  - §4.4 wants 25–35 open check-ins at Powai, 15–25 at medium gyms and 8–15 at small ones.
+  - Together with Bandra West's 275+ (§6.2), that is at least 391, even with Velachery at 0 (§6.1).
+    That breaks V5's maximum of 350.
+  - So Bandra gets 280 and the other 8 gyms with open check-ins share the rest: 3–10 each, 324 in
+    total.
+- **Annual renewal members joined about a year ago, not 91–180 days ago.**
+  - §5.2 puts the renewal payment at joined_at + 365 days, and payments can't be in the future.
+  - So an annual renewal must have joined at least 365 days ago. They joined 396–454 days ago.
+  - Monthly and quarterly renewals follow the 91–180 day rule.
+- **Join dates lean towards the start of the 90 days.** §5.3's revenue ranges allow only about 12% of
+  members to have paid in the last 30 days. Spreading join dates evenly across 90 days would put every
+  gym over its range.
+- **The heatmap shows a spike on the seed day.** Bandra West's 280 open check-ins all fall within the
+  90 minutes before seeding (§6.2), so that hour stands out in its 7-day heatmap until the window moves
+  past it.
+
 - **Zero check-ins uses each gym's own opening hours, not a fixed 6am–10pm.**
   - The rule fires only after the gym has been open for 2 hours and before it closes. Otherwise every
     gym that opens at 6am would be flagged at 6:30am, since nobody checked in overnight.

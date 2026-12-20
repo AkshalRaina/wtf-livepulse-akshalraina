@@ -39,7 +39,7 @@ With the stack running (`docker compose up`):
 
 ```bash
 cd backend && npm test             # Jest unit + Supertest integration tests, with coverage
-cd frontend && npx playwright test # Playwright E2E, headless (run `npm install` in frontend once first)
+cd frontend && npx playwright test # Playwright E2E, headless
 ```
 
 - **Backend:** `npm test` installs its own dev dependencies first, through a `pretest` script.
@@ -47,8 +47,10 @@ cd frontend && npx playwright test # Playwright E2E, headless (run `npm install`
     then migrate and seed it. Your live data is never touched.
   - The coverage report is written to `backend/coverage/`. Open `index.html` for the per-file view.
 - **Frontend:** the E2E tests run against http://localhost:3000.
+  - On a fresh clone, the Playwright config installs the frontend's dependencies on the first run,
+    then re-runs the same command. No `npm install` is needed.
   - They use Playwright's Chromium if it is installed, otherwise the Google Chrome already on the
-    machine.
+    machine. If neither exists, Chromium is downloaded once.
   - The anomaly-badge test waits for real detector cycles (every 30s), so the suite takes about a minute.
 
 | Layer | Tool | Tests | Result |
@@ -83,12 +85,11 @@ A diagram with more detail is in [`backend/architecture.html`](backend/architect
 |---|---|---|
 | `idx_checkins_time_brin` on `checkins(checked_in)` | **BRIN** | Check-ins are append-only and arrive in time order, so each block covers a narrow time range. BRIN stores only min/max per block range: a few KB instead of several MB for a B-tree, and good enough for "last N days" scans. |
 | `idx_checkins_gym_time` on `(gym_id, checked_in DESC)` | B-tree | "Latest check-in at this gym" and per-gym recent events need an exact, ordered lookup by gym, which BRIN cannot do. |
-| `idx_checkins_live_occupancy` on `(gym_id) WHERE checked_out IS NULL` | **Partial** B-tree | Only about 300 of 270k rows are open visits. The index holds just those, so live occupancy is an index-only scan of a few hundred entries (Q1). |
+| `idx_checkins_live_occupancy` on `(gym_id, checked_out) WHERE checked_out IS NULL` | **Partial** B-tree | Only about 300 of 270k rows are open visits. The index holds just those, so live occupancy is an index-only scan of a few hundred entries (Q1). |
 | `idx_payments_gym_date` on `(gym_id, paid_at DESC) INCLUDE (amount)` | Composite + covering | Today's revenue for one gym is a range scan, and `amount` is in the index, so the table is never read (Q2). |
 | `idx_payments_date` on `(paid_at DESC) INCLUDE (gym_id, amount)` | Covering | The cross-gym 30-day revenue ranking reads only the index (index-only scan, 0 heap fetches) (Q5). |
 | `idx_members_churn_risk` on `(last_checkin_at) WHERE status = 'active'` | **Partial** | Churn risk only concerns active members. Inactive and frozen members are left out of the index entirely (Q3). |
-| `idx_anomalies_active` on `(gym_id, detected_at DESC) WHERE resolved = FALSE` | **Partial** | Per-gym active anomalies (the `/live` endpoint). Resolved rows pile up over time; active ones stay few. |
-| `idx_anomalies_active_recent` on `(detected_at DESC) WHERE resolved = FALSE` | **Partial** | All active anomalies newest first (Q6). Rows come out already sorted, so there is no sort step. |
+| `idx_anomalies_active` on `(gym_id, detected_at DESC) WHERE resolved = FALSE` | **Partial** | Active anomalies, for all gyms (Q6) or one gym (`/live`). Resolved rows pile up over time while active ones stay few, so the index stays tiny. It is created after the unique index below on purpose: both cover `resolved = FALSE`, and when their costs tie Postgres uses the most recently created index. |
 | `uq_anomalies_one_open_per_type` on `(gym_id, type) WHERE resolved = FALSE` | Unique partial | Guarantees at most one open anomaly per gym and type. The detector inserts with `ON CONFLICT DO NOTHING`, so a 30-second loop can never create duplicates, even across restarts. |
 
 ### Why a materialized view for the heatmap
@@ -171,20 +172,20 @@ Run with `EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)` against the seeded database (
 
 | # | Query | Target | Measured | Plan / index used | Screenshot |
 |---|---|---|---|---|---|
-| Q1 | Live occupancy, single gym | < 0.5 ms | **0.076 ms** | Index Only Scan · `idx_checkins_live_occupancy` (partial) | [q1.png](benchmarks/screenshots/q1.png) |
-| Q2 | Today's revenue, single gym | < 0.8 ms | **0.021 ms** | Index Only Scan · `idx_payments_gym_date` (composite, covering) | [q2.png](benchmarks/screenshots/q2.png) |
-| Q3 | Churn risk members | < 1 ms | **0.155 ms** | Bitmap Index Scan · `idx_members_churn_risk` (partial) | [q3.png](benchmarks/screenshots/q3.png) |
-| Q4 | Peak hour heatmap (7d) | < 0.3 ms | **0.045 ms** | Bitmap Index Scan · `idx_gym_hourly_stats_key` (materialized view unique index) | [q4.png](benchmarks/screenshots/q4.png) |
-| Q5 | Cross-gym revenue (30d) | < 2 ms | **0.154 ms** | Index Only Scan · `idx_payments_date` (covering), 0 heap fetches | [q5.png](benchmarks/screenshots/q5.png) |
+| Q1 | Live occupancy, single gym | < 0.5 ms | **0.104 ms** | Index Only Scan · `idx_checkins_live_occupancy` (partial) | [q1.png](benchmarks/screenshots/q1.png) |
+| Q2 | Today's revenue, single gym | < 0.8 ms | **0.035 ms** | Index Only Scan · `idx_payments_gym_date` (composite, covering) | [q2.png](benchmarks/screenshots/q2.png) |
+| Q3 | Churn risk members | < 1 ms | **0.302 ms** | Bitmap Index Scan · `idx_members_churn_risk` (partial) | [q3.png](benchmarks/screenshots/q3.png) |
+| Q4 | Peak hour heatmap (7d) | < 0.3 ms | **0.090 ms** | Bitmap Index Scan · `idx_gym_hourly_stats_key` (materialized view unique index) | [q4.png](benchmarks/screenshots/q4.png) |
+| Q5 | Cross-gym revenue (30d) | < 2 ms | **0.222 ms** | Index Only Scan · `idx_payments_date` (covering), 0 heap fetches | [q5.png](benchmarks/screenshots/q5.png) |
 | Q6 | Active anomalies, all gyms | < 0.3 ms | **0.026 ms** | Seq Scan on `anomalies` (a handful of rows, see note) | [q6.png](benchmarks/screenshots/q6.png) |
-| Q6b | Q6 with `enable_seqscan = off` | — | **0.014 ms** | Index Scan · `idx_anomalies_active_recent` (partial) | [q6b.png](benchmarks/screenshots/q6b.png) |
+| Q6b | Q6 with `enable_seqscan = off` | — | **0.020 ms** | Index Scan · `idx_anomalies_active` (partial) | [q6b.png](benchmarks/screenshots/q6b.png) |
 
 There is **no Seq Scan on `checkins` or `payments`** in any query. Timings vary by a few hundredths of
 a millisecond between runs.
 
 **Note on Q6:** the `anomalies` table holds only a few rows (one open row per gym and type, at most),
 so Postgres correctly decides that reading its single page directly is cheaper than using an index.
-Q6b disables sequential scans for that one query to show the partial index is used, with no sort step.
+Q6b disables sequential scans for that one query to show the required partial index `idx_anomalies_active` is used.
 As resolved anomalies pile up, the planner switches to the index on its own.
 
 ---
@@ -211,8 +212,7 @@ Honest list of where the build differs from the spec, or falls short of it.
 - **Simulated payments are always renewals** of existing members (marked `notes = 'simulator'`). The
   simulator does not create new members.
 - **Tests need the Docker stack running,** and port 5432 must reach the Docker Postgres. A local
-  Postgres on 5432 takes `localhost` connections first; the test setup detects this and says so. The
-  frontend also needs `npm install` once, because `node_modules` is not committed.
+  Postgres on 5432 takes `localhost` connections first; the test setup detects this and says so.
 - **Coverage gaps:** branch coverage is about 70%. Statement and line coverage are above 80%.
   `app.js`'s `start()` (process startup and shutdown) is exercised by Docker, not by Jest.
 - **Q6 shows a Seq Scan** on the tiny `anomalies` table (see the note above). Q6b proves the partial

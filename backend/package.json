@@ -11,6 +11,8 @@
     "seed": "node src/db/seeds/seed.js"
   },
   "dependencies": {
-    "pg": "^8.13.1"
+    "express": "^4.22.3",
+    "pg": "^8.13.1",
+    "ws": "^8.23.4"
   }
 }

@@ -49,19 +49,16 @@ CREATE INDEX idx_payments_date
 
 -- anomalies -------------------------------------------------------------
 
--- Active anomalies for one gym. Partial: resolved rows pile up, active ones stay few.
-CREATE INDEX idx_anomalies_active
-  ON anomalies (gym_id, detected_at DESC)
-  WHERE resolved = FALSE;
-
--- Q6 active anomalies across all gyms, newest first: rows come out of the index
--- already ordered by detected_at, so no sort is needed.
-CREATE INDEX idx_anomalies_active_recent
-  ON anomalies (detected_at DESC)
-  WHERE resolved = FALSE;
-
 -- At most one open anomaly per gym and type, so the detector, which runs every
 -- 30 seconds, cannot raise duplicates.
 CREATE UNIQUE INDEX uq_anomalies_one_open_per_type
   ON anomalies (gym_id, type)
+  WHERE resolved = FALSE;
+
+-- Q6 active anomalies (all gyms, or one gym in /live). Partial: resolved rows
+-- pile up over time, while active ones stay few, so the index stays tiny.
+-- Created after the unique index above on purpose: both cover "resolved = FALSE",
+-- and when their costs tie Postgres uses the most recently created index.
+CREATE INDEX idx_anomalies_active
+  ON anomalies (gym_id, detected_at DESC)
   WHERE resolved = FALSE;

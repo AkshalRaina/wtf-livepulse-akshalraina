@@ -14,7 +14,7 @@ EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) SELECT * FROM gym_hourly_stats WHERE gym
 EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) SELECT gym_id, SUM(amount) AS total FROM payments WHERE paid_at >= NOW() - INTERVAL '30 days' GROUP BY gym_id ORDER BY total DESC;
 \echo '=== Q6 Active anomalies, all gyms (idx_anomalies_active) ==='
 EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) SELECT * FROM anomalies WHERE resolved = FALSE ORDER BY detected_at DESC;
-\echo '=== Q6b Same query with seq scans disabled, to show the partial index idx_anomalies_active_recent is used ==='
+\echo '=== Q6b Same query with seq scans disabled, to show the partial index idx_anomalies_active is used ==='
 SET enable_seqscan = off;
 EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) SELECT * FROM anomalies WHERE resolved = FALSE ORDER BY detected_at DESC;
 RESET enable_seqscan;

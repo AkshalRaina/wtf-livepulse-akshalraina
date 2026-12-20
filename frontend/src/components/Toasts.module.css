@@ -1,0 +1,38 @@
+.stack {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  display: grid;
+  gap: 10px;
+  z-index: 50;
+  width: 360px;
+}
+
+.toast {
+  position: relative;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--yellow);
+  border-radius: var(--radius);
+  padding: 12px 36px 12px 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  animation: slide 0.25s ease-out;
+}
+.toast p { font-size: 13px; color: var(--text); margin-top: 2px; }
+.toast strong { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--yellow); }
+
+.critical { border-left-color: var(--red); }
+.critical strong { color: var(--red); }
+
+.close {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  background: none;
+  border: none;
+  font-size: 18px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+@keyframes slide { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }

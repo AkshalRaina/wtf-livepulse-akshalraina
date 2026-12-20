@@ -1,0 +1,24 @@
+.list { display: grid; gap: 4px; }
+
+.row {
+  display: grid;
+  grid-template-columns: 150px 1fr 48px 70px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.row:hover { background: var(--card-hover); }
+.selected { border-color: var(--accent); }
+
+.name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.bar { height: 6px; background: #24243f; border-radius: 3px; overflow: hidden; }
+.bar span { display: block; height: 100%; transition: width 0.4s ease-out; }
+
+.pct { font-weight: 700; text-align: right; font-size: 13px; }
+.count { text-align: right; font-size: 12px; }

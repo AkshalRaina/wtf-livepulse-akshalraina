@@ -73,7 +73,7 @@ export function SimulatorPanel() {
         </button>
       </div>
 
-      <p className="muted" style={{ fontSize: 12, marginTop: 12 }}>
+      <p className="muted" style={{ fontSize: 13, marginTop: 12 }}>
         Writes real check-ins, check-outs and payments every 2 seconds. Reset closes all open check-ins.
       </p>
       {error && <div style={{ marginTop: 10 }}><ErrorBox message={error} /></div>}

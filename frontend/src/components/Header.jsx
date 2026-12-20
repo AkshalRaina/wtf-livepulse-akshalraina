@@ -32,8 +32,9 @@ export function Header() {
             onClick={() => setPage(p.id)}
           >
             {p.label}
+            {/* key={unread}: the badge remounts on every count change, so its pop animation flashes again */}
             {p.id === 'anomalies' && unread > 0 && (
-              <span className={styles.badge} data-testid="anomaly-badge">{unread}</span>
+              <span key={unread} className={styles.badge} data-testid="anomaly-badge">{unread}</span>
             )}
           </button>
         ))}

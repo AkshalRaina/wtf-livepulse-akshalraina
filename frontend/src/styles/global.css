@@ -87,7 +87,7 @@ button, select { font: inherit; color: inherit; }
 table { width: 100%; border-collapse: collapse; }
 th {
   text-align: left;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted);
   text-transform: uppercase;
@@ -102,7 +102,7 @@ td { padding: 9px 10px; border-bottom: 1px solid #22223a; }
   display: inline-block;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 .tag-critical { background: rgba(239, 68, 68, 0.15); color: var(--red); }

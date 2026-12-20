@@ -71,7 +71,7 @@ function AnomalyRow({ anomaly: a, onDismiss }) {
             <button className={`btn ${confirming ? 'btn-accent' : ''}`} onClick={handleDismiss} onBlur={() => setConfirming(false)}>
               {confirming ? 'Confirm dismiss' : 'Dismiss'}
             </button>
-            {error && <div className="red" style={{ fontSize: 12 }}>{error}</div>}
+            {error && <div className="red" style={{ fontSize: 13 }}>{error}</div>}
           </>
         )}
       </td>

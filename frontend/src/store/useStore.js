@@ -20,10 +20,12 @@ export const useStore = create((set, get) => ({
   anomaliesError: null,
   readIds: new Set(),     // anomalies already seen on the Anomalies page
   connected: false,
+  liveError: null,        // shown in the activity feed when live updates fail
   toasts: [],
 
   setPage: (page) => set({ page }),
   setConnected: (connected) => set({ connected }),
+  setLiveError: (liveError) => set({ liveError }),
 
   setGyms: (gyms) => set((s) => ({
     gyms,

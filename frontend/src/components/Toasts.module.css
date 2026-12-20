@@ -19,7 +19,7 @@
   animation: slide 0.25s ease-out;
 }
 .toast p { font-size: 13px; color: var(--text); margin-top: 2px; }
-.toast strong { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--yellow); }
+.toast strong { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--yellow); }
 
 .critical { border-left-color: var(--red); }
 .critical strong { color: var(--red); }

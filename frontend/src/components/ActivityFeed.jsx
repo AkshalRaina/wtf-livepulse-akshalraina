@@ -16,6 +16,7 @@ export function ActivityFeed() {
   const feed = useStore((s) => s.feed);
   const gyms = useStore((s) => s.gyms);
   const gymsError = useStore((s) => s.gymsError);
+  const liveError = useStore((s) => s.liveError);
   const listRef = useRef(null);
 
   // Auto-scroll to the newest event.
@@ -29,6 +30,7 @@ export function ActivityFeed() {
     <div className="panel" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
       <div className="panel-title">Activity · all gyms</div>
       {gymsError && <ErrorBox message={`Feed unavailable: ${gymsError}`} />}
+      {liveError && !gymsError && <ErrorBox message={liveError} />}
       {loading && <Skeleton height={34} rows={8} />}
       {!loading && !feed.length && !gymsError && <Empty>No activity yet. Start the simulator to see live events.</Empty>}
       <ul className={styles.list} ref={listRef} data-testid="activity-feed">
@@ -42,7 +44,7 @@ export function ActivityFeed() {
                 {e.type === 'PAYMENT_EVENT' && <span className="mono"> · {rupees(e.amount)}</span>}
                 <small className="muted">{shortName(e.gym_name)}</small>
               </span>
-              <span className="mono muted" style={{ fontSize: 12 }}>{clock(e.timestamp)}</span>
+              <span className="mono muted" style={{ fontSize: 13 }}>{clock(e.timestamp)}</span>
             </li>
           );
         })}

@@ -4,7 +4,7 @@ import {
 } from 'recharts';
 import { rupees, shortName } from '../utils/format';
 
-const AXIS = { stroke: '#64748b', fontSize: 12, tickLine: false, axisLine: false };
+const AXIS = { stroke: '#64748b', fontSize: 13, tickLine: false, axisLine: false };
 const TOOLTIP = {
   contentStyle: { background: '#1a1a2e', border: '1px solid #2a2a45', borderRadius: 8 },
   labelStyle: { color: '#e2e8f0' },
@@ -51,12 +51,12 @@ export function NewVsRenewalChart({ mix }) {
       <div style={{ display: 'grid', gap: 12 }}>
         {data.map((d) => (
           <div key={d.name}>
-            <div className="muted" style={{ fontSize: 12 }}>
+            <div className="muted" style={{ fontSize: 13 }}>
               <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 2, background: d.color, marginRight: 6 }} />
               {d.name}
             </div>
             <div className="mono" style={{ fontSize: 22, fontWeight: 700 }}>{d.pct}%</div>
-            <div className="muted" style={{ fontSize: 12 }}>{d.value} sold</div>
+            <div className="muted" style={{ fontSize: 13 }}>{d.value} sold</div>
           </div>
         ))}
       </div>

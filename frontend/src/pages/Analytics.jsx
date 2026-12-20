@@ -35,7 +35,7 @@ export function Analytics() {
   const rangeFilter = (
     <span style={{ display: 'flex', gap: 4 }}>
       {RANGES.map((r) => (
-        <button key={r} className={`btn ${range === r ? 'btn-active' : ''}`} style={{ padding: '2px 10px', fontSize: 12 }} onClick={() => setRange(r)}>
+        <button key={r} className={`btn ${range === r ? 'btn-active' : ''}`} style={{ padding: '2px 10px', fontSize: 13 }} onClick={() => setRange(r)}>
           {r}
         </button>
       ))}

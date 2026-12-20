@@ -7,7 +7,7 @@ import { OccupancyCard, RevenueCard } from '../components/KpiCards';
 import { GymGrid } from '../components/GymGrid';
 import { ActivityFeed } from '../components/ActivityFeed';
 import { SimulatorPanel } from '../components/SimulatorPanel';
-import { Empty } from '../components/Status';
+import { Empty, ErrorBox, Skeleton } from '../components/Status';
 
 export function Dashboard() {
   const { gym, error } = useGymData();
@@ -44,15 +44,19 @@ export function Dashboard() {
 function GymAnomalies({ gymId }) {
   // Select the stable list, filter after (a selector returning a new array re-renders forever).
   const all = useStore((s) => s.anomalies);
+  const loaded = useStore((s) => s.anomaliesLoaded);
+  const error = useStore((s) => s.anomaliesError);
   const anomalies = all.filter((a) => a.gym_id === gymId && !a.resolved);
   return (
     <div className="panel">
       <div className="panel-title">Active anomalies · this gym</div>
-      {!anomalies.length && <Empty>All clear.</Empty>}
+      {error && <ErrorBox message={`Anomalies unavailable: ${error}`} />}
+      {!loaded && !error && <Skeleton height={26} rows={2} />}
+      {loaded && !anomalies.length && <Empty>All clear.</Empty>}
       {anomalies.map((a) => (
         <div key={a.id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '6px 0' }}>
           <span className={`tag tag-${a.severity}`}>{anomalyLabel(a.type)}</span>
-          <span className="muted mono" style={{ fontSize: 12, marginLeft: 'auto' }}>{clock(a.detected_at)}</span>
+          <span className="muted mono" style={{ fontSize: 13, marginLeft: 'auto' }}>{clock(a.detected_at)}</span>
         </div>
       ))}
     </div>

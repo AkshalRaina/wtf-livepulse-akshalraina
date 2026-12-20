@@ -8,6 +8,7 @@ const wsUrl = () => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${locati
 export function useWebSocket(onReconnect) {
   const setConnected = useStore((s) => s.setConnected);
   const applyEvent = useStore((s) => s.applyEvent);
+  const setLiveError = useStore((s) => s.setLiveError);
 
   useEffect(() => {
     let socket;
@@ -20,6 +21,7 @@ export function useWebSocket(onReconnect) {
 
       socket.onopen = () => {
         setConnected(true);
+        setLiveError(null);
         if (retries > 0) onReconnect?.(); // catch up on events missed while offline
         retries = 0;
       };
@@ -28,13 +30,16 @@ export function useWebSocket(onReconnect) {
         try {
           applyEvent(JSON.parse(msg.data));
         } catch {
-          // Ignore malformed messages; one bad event must not break the feed.
+          // Skip the bad event (one must not break the feed) and say so in the panel.
+          setLiveError('A live update could not be read and was skipped.');
+          setTimeout(() => setLiveError(null), 8000);
         }
       };
 
       socket.onclose = () => {
         setConnected(false);
         if (stopped) return;
+        setLiveError('Live connection lost. Reconnecting… figures may be out of date.');
         retries += 1;
         retryTimer = setTimeout(connect, Math.min(1000 * 2 ** retries, 10000));
       };
@@ -46,5 +51,5 @@ export function useWebSocket(onReconnect) {
       clearTimeout(retryTimer);
       socket?.close();
     };
-  }, [setConnected, applyEvent, onReconnect]);
+  }, [setConnected, setLiveError, applyEvent, onReconnect]);
 }

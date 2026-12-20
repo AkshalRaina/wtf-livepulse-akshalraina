@@ -12,6 +12,7 @@ simulator generates realistic check-ins, check-outs and payments.
 
 **Prerequisites:** Docker Desktop (or Docker Engine with Compose v2). Ports **3000**, **3001** and
 **5432** must be free. If a local Postgres is already running on 5432, stop it first.
+Running the tests also needs **Node.js 18+ with npm** on your machine. The app itself needs only Docker.
 
 ```bash
 docker compose up

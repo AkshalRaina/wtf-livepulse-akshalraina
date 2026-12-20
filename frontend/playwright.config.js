@@ -7,18 +7,21 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execSync, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-const here = fs.realpathSync(import.meta.dirname);
-const localBin = path.join(here, 'node_modules', '.bin', 'playwright');
+// (fileURLToPath instead of import.meta.dirname, which needs Node 20.11+)
+const here = fs.realpathSync(path.dirname(fileURLToPath(import.meta.url)));
+// Run Playwright's CLI through node itself, so this also works on Windows.
+const localCli = path.join(here, 'node_modules', '@playwright', 'test', 'cli.js');
+const playwright = (args) => spawnSync(process.execPath, [localCli, ...args], { cwd: here, stdio: 'inherit' });
 const runningLocalCopy = fs.realpathSync(process.argv[1]).startsWith(here);
 
 if (!runningLocalCopy) {
-  if (!fs.existsSync(localBin)) {
+  if (!fs.existsSync(localCli)) {
     console.log('[e2e] First run: installing frontend dependencies (npm install)...');
     execSync('npm install --no-audit --no-fund --loglevel=error', { cwd: here, stdio: 'inherit' });
   }
-  const run = spawnSync(localBin, process.argv.slice(2), { cwd: here, stdio: 'inherit' });
-  process.exit(run.status ?? 1);
+  process.exit(playwright(process.argv.slice(2)).status ?? 1);
 }
 
 // Browser: Playwright's own Chromium if installed, else the Google Chrome already
@@ -32,7 +35,7 @@ const CHROME_PATHS = [
 const hasChrome = CHROME_PATHS.some((p) => fs.existsSync(p));
 if (!fs.existsSync(chromium.executablePath()) && !hasChrome) {
   console.log('[e2e] No browser found: downloading Chromium (one time)...');
-  execSync(`"${localBin}" install chromium`, { cwd: here, stdio: 'inherit' });
+  playwright(['install', 'chromium']);
 }
 const useBundled = fs.existsSync(chromium.executablePath());
 

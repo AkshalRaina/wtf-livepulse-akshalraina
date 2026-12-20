@@ -6,9 +6,10 @@
 //   2. DATABASE_URL in the project's .env, then .env.example (local-dev defaults)
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 
-const PROJECT_ROOT = path.resolve(import.meta.dirname, '..', '..');
+const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 function readEnvFile(fileName) {
   const file = path.join(PROJECT_ROOT, fileName);

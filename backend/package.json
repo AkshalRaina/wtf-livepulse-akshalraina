@@ -1,0 +1,16 @@
+{
+  "name": "wtf-livepulse-backend",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/app.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/app.js",
+    "seed": "node src/db/seeds/seed.js"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}

@@ -1,0 +1,111 @@
+=== Q1 Live occupancy, single gym (idx_checkins_live_occupancy) ===
+                                                                     QUERY PLAN                                                                     
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=8.79..8.79 rows=1 width=8) (actual time=0.058..0.058 rows=1 loops=1)
+   Buffers: shared hit=5
+   ->  Index Only Scan using idx_checkins_live_occupancy on checkins  (cost=0.14..8.71 rows=32 width=0) (actual time=0.020..0.044 rows=231 loops=1)
+         Index Cond: (gym_id = '5e21d9b5-524e-4752-b20f-7874d1b87b61'::uuid)
+         Heap Fetches: 192
+         Buffers: shared hit=5
+ Planning:
+   Buffers: shared hit=111
+ Planning Time: 0.325 ms
+ Execution Time: 0.076 ms
+(10 rows)
+
+=== Q2 Today's revenue, single gym (idx_payments_gym_date) ===
+                                                                QUERY PLAN                                                                 
+-------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=4.31..4.32 rows=1 width=32) (actual time=0.013..0.013 rows=1 loops=1)
+   Buffers: shared hit=3
+   ->  Index Only Scan using idx_payments_gym_date on payments  (cost=0.29..4.30 rows=1 width=5) (actual time=0.008..0.008 rows=4 loops=1)
+         Index Cond: ((gym_id = '5e21d9b5-524e-4752-b20f-7874d1b87b61'::uuid) AND (paid_at >= CURRENT_DATE))
+         Heap Fetches: 0
+         Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=85
+ Planning Time: 0.207 ms
+ Execution Time: 0.021 ms
+(10 rows)
+
+=== Q3 Churn risk members (idx_members_churn_risk) ===
+                                                             QUERY PLAN                                                             
+------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on members  (cost=21.66..242.52 rows=693 width=37) (actual time=0.028..0.135 rows=345 loops=1)
+   Recheck Cond: ((last_checkin_at < (now() - '45 days'::interval)) AND (status = 'active'::text))
+   Heap Blocks: exact=87
+   Buffers: shared hit=90
+   ->  Bitmap Index Scan on idx_members_churn_risk  (cost=0.00..21.48 rows=693 width=0) (actual time=0.020..0.020 rows=345 loops=1)
+         Index Cond: (last_checkin_at < (now() - '45 days'::interval))
+         Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=91
+ Planning Time: 0.219 ms
+ Execution Time: 0.155 ms
+(11 rows)
+
+=== Q4 Peak hour heatmap, 7 days (materialized view unique index) ===
+                                                             QUERY PLAN                                                              
+-------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on gym_hourly_stats  (cost=5.25..15.83 rows=126 width=32) (actual time=0.012..0.027 rows=126 loops=1)
+   Recheck Cond: (gym_id = '5e21d9b5-524e-4752-b20f-7874d1b87b61'::uuid)
+   Heap Blocks: exact=9
+   Buffers: shared hit=12
+   ->  Bitmap Index Scan on idx_gym_hourly_stats_key  (cost=0.00..5.22 rows=126 width=0) (actual time=0.008..0.008 rows=126 loops=1)
+         Index Cond: (gym_id = '5e21d9b5-524e-4752-b20f-7874d1b87b61'::uuid)
+         Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=37
+ Planning Time: 0.094 ms
+ Execution Time: 0.045 ms
+(11 rows)
+
+=== Q5 Cross-gym revenue, 30 days (idx_payments_date) ===
+                                                                    QUERY PLAN                                                                     
+---------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=41.04..41.07 rows=10 width=48) (actual time=0.135..0.135 rows=10 loops=1)
+   Sort Key: (sum(amount)) DESC
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=11
+   ->  HashAggregate  (cost=40.75..40.88 rows=10 width=48) (actual time=0.118..0.119 rows=10 loops=1)
+         Group Key: gym_id
+         Batches: 1  Memory Usage: 24kB
+         Buffers: shared hit=8
+         ->  Index Only Scan using idx_payments_date on payments  (cost=0.29..37.98 rows=554 width=21) (actual time=0.015..0.049 rows=552 loops=1)
+               Index Cond: (paid_at >= (now() - '30 days'::interval))
+               Heap Fetches: 0
+               Buffers: shared hit=8
+ Planning:
+   Buffers: shared hit=26
+ Planning Time: 0.059 ms
+ Execution Time: 0.154 ms
+(16 rows)
+
+=== Q6 Active anomalies, all gyms (idx_anomalies_active) ===
+                                                 QUERY PLAN                                                 
+------------------------------------------------------------------------------------------------------------
+ Sort  (cost=1.98..2.04 rows=23 width=146) (actual time=0.021..0.021 rows=2 loops=1)
+   Sort Key: detected_at DESC
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=4
+   ->  Seq Scan on anomalies  (cost=0.00..1.46 rows=23 width=146) (actual time=0.006..0.006 rows=2 loops=1)
+         Filter: (NOT resolved)
+         Rows Removed by Filter: 8
+         Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=97
+ Planning Time: 0.242 ms
+ Execution Time: 0.026 ms
+(12 rows)
+
+=== Q6b Same query with seq scans disabled, to show the partial index idx_anomalies_active_recent is used ===
+SET
+                                                                QUERY PLAN                                                                
+------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using idx_anomalies_active_recent on anomalies  (cost=0.14..8.49 rows=23 width=146) (actual time=0.010..0.010 rows=2 loops=1)
+   Buffers: shared hit=2
+ Planning Time: 0.017 ms
+ Execution Time: 0.014 ms
+(4 rows)
+
+RESET

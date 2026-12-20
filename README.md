@@ -240,3 +240,19 @@ in the header of `backend/src/db/seeds/seed.sql`.
 - **Benchmark screenshots are rendered** from the raw `psql` output in `benchmarks/results.txt`, not
   captured from a terminal window. The text is unchanged.
 - **No authentication;** it was not in the spec's scope.
+
+---
+
+## Rebuilding from scratch
+
+To stop any running copy, wipe its data and start again with freshly built images (for example, after
+pulling new commits):
+
+```bash
+cd wtf-livepulse-akshalraina    # the project folder (skip if you are already in it)
+docker compose down -v          # stop the stack and delete its database volume
+docker compose up --build       # rebuild the images, start, and reseed
+```
+
+Then open **http://localhost:3000**. If your terminal shows `quote>`, a pasted line has an unclosed
+quote: press `Ctrl+C` and type the command again.

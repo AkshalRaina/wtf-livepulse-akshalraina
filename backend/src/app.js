@@ -39,8 +39,24 @@ function createApp() {
   return app;
 }
 
+// On first launch Postgres runs the migrations on a socket-only server, so the
+// healthcheck can pass before TCP connections work. Retry until they do.
+async function waitForDb(tries = 30) {
+  for (let i = 1; ; i++) {
+    try {
+      await pool.query('SELECT 1');
+      return;
+    } catch (err) {
+      if (i >= tries) throw err;
+      console.log(`[server] Waiting for database (${i}/${tries}): ${err.message}`);
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+}
+
 // Seeds, starts the HTTP + WebSocket server, then the jobs.
 async function start() {
+  await waitForDb();
   await seedIfEmpty();
 
   const server = http.createServer(createApp());
